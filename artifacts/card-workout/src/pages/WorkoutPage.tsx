@@ -533,7 +533,7 @@ export default function WorkoutPage() {
             {cardsRemaining > 1 && (
               <div className="absolute top-1 left-1 w-40 h-56 border-2 border-amber-900 opacity-85" style={{ background: "hsl(20 100% 20%)" }} />
             )}
-            <div className="w-40 h-56 pixel-border-primary flex flex-col items-center justify-center gap-3 pixel-pulse" style={{ background: "hsl(20 100% 26%)" }}>
+            <div className="relative z-10 w-40 h-56 pixel-border-primary flex flex-col items-center justify-center gap-3 pixel-pulse" style={{ background: "hsl(20 100% 26%)" }}>
               <div className="text-white text-2xl">🃏</div>
               <div className="text-white text-[13px] font-bold text-center leading-relaxed px-2 tracking-widest">
                 TAP TO<br />DRAW
