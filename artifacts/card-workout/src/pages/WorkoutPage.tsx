@@ -996,7 +996,7 @@ export default function WorkoutPage() {
           <PlayingCard card={card} size="md" />
           <div className="flex flex-col gap-2 flex-1">
             {isDouble && <div className="text-accent text-[13px]">×2 DOUBLE!</div>}
-            <div className="text-primary text-[12px] leading-relaxed">{exercise.name}</div>
+            <div className="text-primary text-[15px] leading-relaxed">{exercise.name}</div>
             <div className="text-accent text-2xl font-bold">{amount} MIN</div>
             {exercise.notes && (
               <div className="text-muted-foreground text-[12px] leading-relaxed">{exercise.notes}</div>
@@ -1102,7 +1102,7 @@ export default function WorkoutPage() {
           {isDouble && (
             <div className="text-accent text-[12px] tracking-widest">×2 DOUBLE LAST EXERCISE</div>
           )}
-          <div className="text-primary text-[12px] leading-relaxed">{exercise.name}</div>
+          <div className="text-primary text-[15px] leading-relaxed">{exercise.name}</div>
           <div className="flex flex-col gap-1">
             <div className="text-accent text-4xl font-bold leading-none">
               {formatAmount(amount, exercise.isTimeBased)}
