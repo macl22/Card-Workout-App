@@ -223,7 +223,7 @@ function PlayerBanner({
     );
   }
 
-  if (isPartner || isRepeat) {
+  if (isPartner) {
     return (
       <div className="w-full py-3 px-4 bg-accent border-2 border-accent text-center">
         <div className="text-[15px] text-accent-foreground font-bold tracking-widest">
@@ -315,15 +315,13 @@ export default function WorkoutPage() {
     const isPartner = exercise.type === "partner";
     const isRepeatCard = topCard.rank === "2";
 
-    const drawerDrawsAgain =
-      isPartner ||
-      (isRepeatCard && lastResult !== null && lastResult.exercise.type === "partner");
+    const drawerDrawsAgain = isPartner; // "2" card never draws again; only partner cards do
 
     const result: DrawnCardResult = {
       card: topCard,
       exercise,
       amount,
-      isPartner: isRepeatCard ? (lastResult?.isPartner ?? false) : isPartner,
+      isPartner: isRepeatCard ? false : isPartner, // "2" card is always solo drawer
       isDouble: isRepeatCard,
       drawerDrawsAgain,
       description: "",
