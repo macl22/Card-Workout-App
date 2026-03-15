@@ -272,7 +272,8 @@ export function parseWorkoutText(text: string): { exercises: Array<Exercise & { 
     if (/^suit\s+multiplier/i.test(line)) continue;
     if (/^[x×]\s*\d/i.test(line)) continue;
 
-    const match = line.match(/^(A|ACE|K|KING|Q|QUEEN|J|JACK|10|[2-9])\s*[-:—–.\)]\s*(.+)$/i);
+    // Accept separator chars OR a plain space between rank and exercise name
+    const match = line.match(/^(A|ACE|K|KING|Q|QUEEN|J|JACK|10|[2-9])(?:\s*[-:—–.\)]\s*|\s+)(.+)$/i);
     if (!match) {
       if (!/^\s*$/.test(line)) {
         errors.push(`Could not parse: "${line}"`);
@@ -307,34 +308,44 @@ export function parseWorkoutText(text: string): { exercises: Array<Exercise & { 
     const timeMatch = rest.match(/(\d+)\s*(min|minutes?)\b/i);
     const secMatch = rest.match(/(\d+)\s*(seconds?|sec)\b/i);
     const repMatch = rest.match(/[x×]\s*(\d+)/i);
+    // "10 jump lunges" — leading number without x prefix
+    const leadingNumMatch = rest.match(/^(\d+)\s+[a-zA-Z]/);
+    // "50m versa machine" or "100m Erg" — distance
+    const distMatch = rest.match(/^(\d+)\s*m\b/i);
 
     if (timeMatch) {
       baseUnits = parseInt(timeMatch[1], 10);
       isTimeBased = true;
     } else if (secMatch) {
-      baseUnits = parseInt(secMatch[1], 10) / 60;
+      baseUnits = parseFloat((parseInt(secMatch[1], 10) / 60).toFixed(2));
       isTimeBased = true;
       hasSuitMultiplier = false;
     } else if (repMatch) {
       baseUnits = parseInt(repMatch[1], 10);
-      isTimeBased = false;
+    } else if (distMatch) {
+      baseUnits = parseInt(distMatch[1], 10);
+      hasSuitMultiplier = false; // distances don't scale with suit
+    } else if (leadingNumMatch) {
+      baseUnits = parseInt(leadingNumMatch[1], 10);
     }
 
-    if (rank === '2' && /repeat/i.test(rest)) {
-      name = 'Repeat!';
+    if (rank === '2' && /repeat|double|last card/i.test(rest)) {
+      name = 'Double Last Card';
       baseUnits = 0;
       hasSuitMultiplier = false;
       isTimeBased = false;
-      notes = 'Both players each do the last exercise (one after the other)';
+      notes = 'Drawer does 2× the last exercise';
     } else {
       name = rest
         .replace(/[x×]\s*\d+/gi, '')
         .replace(/\d+\s*(min|minutes?|seconds?|sec)\b/gi, '')
+        .replace(/^\d+\s*m?\s*/i, '')   // strip leading number (reps or distance)
         .replace(/\(doesn't multiply\)/gi, '')
         .replace(/\(both people do\)/gi, '')
         .replace(/\(partner\)/gi, '')
         .replace(/\(both players?\)/gi, '')
-        .replace(/always/gi, '')
+        .replace(/\(always.*?\)/gi, '')
+        .replace(/always\s+\d+\s*(seconds?|sec|min|minutes?)/gi, '')
         .replace(/[-–—]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
