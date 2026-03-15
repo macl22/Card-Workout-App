@@ -91,7 +91,7 @@ function CountdownTimer({
     <div className="flex flex-col items-center gap-5 w-full">
       {/* Big timer display */}
       <div className="lcd-screen pixel-border w-full py-8 px-4 flex flex-col items-center gap-4" data-testid="countdown-timer">
-        <div className="text-muted-foreground text-[8px] tracking-widest">TIMER</div>
+        <div className="text-muted-foreground text-[13px] tracking-widest">TIMER</div>
         <div
           className={`text-5xl font-mono font-bold tracking-widest ${isDone ? "text-accent blink" : "text-primary"}`}
           data-testid="timer-display"
@@ -102,7 +102,7 @@ function CountdownTimer({
         <div className="w-full h-4 bg-muted border border-border overflow-hidden">
           <div className="h-full bg-primary transition-all duration-1000" style={{ width: `${progress}%` }} />
         </div>
-        {isDone && <div className="text-accent text-[10px] blink">TIME'S UP!</div>}
+        {isDone && <div className="text-accent text-[12px] blink">TIME'S UP!</div>}
       </div>
 
       {/* Controls — always show all 3 */}
@@ -112,7 +112,7 @@ function CountdownTimer({
           onClick={() => setRunning((r) => !r)}
           disabled={isDone}
           data-testid="btn-timer-toggle"
-          className="text-[8px] px-1"
+          className="text-[13px] px-1"
         >
           {running ? "⏸ PAUSE" : "▶ START"}
         </Button>
@@ -120,7 +120,7 @@ function CountdownTimer({
           variant="outline"
           onClick={() => { setRemaining(totalSeconds); setRunning(false); }}
           data-testid="btn-timer-reset"
-          className="text-[8px] px-1"
+          className="text-[13px] px-1"
         >
           ↺ RESET
         </Button>
@@ -128,14 +128,14 @@ function CountdownTimer({
           variant="outline"
           onClick={onComplete}
           data-testid="btn-timer-skip"
-          className="text-[8px] px-1"
+          className="text-[13px] px-1"
         >
           SKIP ▶▶
         </Button>
       </div>
 
       {isDone && (
-        <Button onClick={onComplete} data-testid="btn-timer-done" className="w-full text-[9px]">
+        <Button onClick={onComplete} data-testid="btn-timer-done" className="w-full text-[12px]">
           DONE — NEXT CARD ▶
         </Button>
       )}
@@ -195,7 +195,7 @@ function StatusBar({ cardsRemaining, elapsed }: { cardsRemaining: number; elapse
   const m = Math.floor(elapsed / 60);
   const s = elapsed % 60;
   return (
-    <div className="flex justify-between w-full text-[8px] text-muted-foreground px-1">
+    <div className="flex justify-between w-full text-[13px] text-muted-foreground px-1">
       <span data-testid="cards-remaining">🃏 {cardsRemaining} LEFT</span>
       <span data-testid="workout-elapsed">⏱ {String(m).padStart(2,"0")}:{String(s).padStart(2,"0")}</span>
     </div>
@@ -218,7 +218,7 @@ function PlayerBanner({
   if (mode === "solo") {
     return (
       <div className="w-full py-3 px-4 bg-muted border border-border text-center">
-        <div className="text-[10px] text-foreground">👤 SOLO</div>
+        <div className="text-[14px] text-foreground">👤 SOLO</div>
       </div>
     );
   }
@@ -226,7 +226,7 @@ function PlayerBanner({
   if (isPartner || isRepeat) {
     return (
       <div className="w-full py-3 px-4 bg-accent border-2 border-accent text-center">
-        <div className="text-[11px] text-accent-foreground font-bold tracking-widest">
+        <div className="text-[15px] text-accent-foreground font-bold tracking-widest">
           👥 BOTH PLAYERS
         </div>
       </div>
@@ -236,7 +236,7 @@ function PlayerBanner({
   const style = PLAYER_STYLES[drawer];
   return (
     <div className={`w-full py-3 px-4 ${style.bg} border-2 ${style.border} text-center`}>
-      <div className={`text-[11px] ${style.text} font-bold tracking-widest`}>
+      <div className={`text-[15px] ${style.text} font-bold tracking-widest`}>
         👤 PLAYER {drawer}
       </div>
     </div>
@@ -250,15 +250,15 @@ function WorkoutSummary({ elapsed, onRestart }: { elapsed: number; onRestart: ()
   const s = elapsed % 60;
   return (
     <div className="flex flex-col items-center gap-6 py-8 w-full max-w-sm">
-      <div className="text-primary text-[12px] tracking-widest text-center">WORKOUT<br/>COMPLETE!</div>
+      <div className="text-primary text-[13px] tracking-widest text-center">WORKOUT<br/>COMPLETE!</div>
       <div className="lcd-screen pixel-border p-6 flex flex-col items-center gap-4 w-full">
-        <div className="text-muted-foreground text-[8px] tracking-widest">TOTAL TIME</div>
+        <div className="text-muted-foreground text-[13px] tracking-widest">TOTAL TIME</div>
         <div className="text-primary text-5xl font-bold tracking-widest">
           {String(m).padStart(2,"0")}:{String(s).padStart(2,"0")}
         </div>
-        <div className="text-accent text-[9px]">ALL 52 CARDS DONE!</div>
+        <div className="text-accent text-[12px]">ALL 52 CARDS DONE!</div>
       </div>
-      <Button onClick={onRestart} data-testid="btn-restart" className="text-[9px] px-6 w-full">
+      <Button onClick={onRestart} data-testid="btn-restart" className="text-[12px] px-6 w-full">
         ▶ PLAY AGAIN
       </Button>
     </div>
@@ -373,32 +373,32 @@ export default function WorkoutPage() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4 gap-5 max-w-sm mx-auto">
         <div className="text-center flex flex-col gap-2">
-          <div className="text-[8px] text-muted-foreground tracking-widest">MARCH FITNESS</div>
+          <div className="text-[13px] text-muted-foreground tracking-widest">MARCH FITNESS</div>
           <h1 className="text-primary text-2xl leading-tight tracking-wide">CARD<br/>WORKOUT</h1>
-          <div className="text-[8px] text-muted-foreground">52 CARDS · NO JOKERS</div>
+          <div className="text-[13px] text-muted-foreground">52 CARDS · NO JOKERS</div>
         </div>
 
         {/* Example card */}
         <div className="lcd-screen pixel-border p-3 w-full flex flex-col gap-3">
-          <div className="text-[8px] text-muted-foreground tracking-widest text-center">EXAMPLE</div>
+          <div className="text-[13px] text-muted-foreground tracking-widest text-center">EXAMPLE</div>
           <div className="flex items-center gap-3">
             <PlayingCard card={exampleCard} size="sm" />
             <div className="flex flex-col gap-1 flex-1">
-              <div className="text-muted-foreground text-[7px]">PLAYER A DRAWS 8♠</div>
-              <div className="text-primary text-[9px]">Curl-to-Press</div>
+              <div className="text-muted-foreground text-[12px]">PLAYER A DRAWS 8♠</div>
+              <div className="text-primary text-[12px]">Curl-to-Press</div>
               <div className="text-accent text-base font-bold">10 REPS</div>
-              <div className="text-muted-foreground text-[7px]">5 base × 2 (♠ spade)</div>
+              <div className="text-muted-foreground text-[12px]">5 × 2 ♠ spade</div>
             </div>
           </div>
         </div>
 
         {/* Mode select */}
         <div className="lcd-screen pixel-border p-4 w-full flex flex-col gap-3">
-          <div className="text-[8px] text-muted-foreground tracking-widest text-center">SELECT MODE</div>
+          <div className="text-[13px] text-muted-foreground tracking-widest text-center">SELECT MODE</div>
           <div className="flex gap-2">
             <button
               onClick={() => setPlayerMode("partner")}
-              className={`flex-1 py-3 text-[9px] border-2 transition-colors ${
+              className={`flex-1 py-3 text-[12px] border-2 transition-colors ${
                 playerMode === "partner" ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground"
               }`}
               data-testid="btn-mode-partner"
@@ -407,7 +407,7 @@ export default function WorkoutPage() {
             </button>
             <button
               onClick={() => setPlayerMode("solo")}
-              className={`flex-1 py-3 text-[9px] border-2 transition-colors ${
+              className={`flex-1 py-3 text-[12px] border-2 transition-colors ${
                 playerMode === "solo" ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground"
               }`}
               data-testid="btn-mode-solo"
@@ -417,20 +417,20 @@ export default function WorkoutPage() {
           </div>
         </div>
 
-        <Button onClick={startGame} data-testid="btn-start" className="text-[10px] px-8 py-5 w-full pixel-pulse">
+        <Button onClick={startGame} data-testid="btn-start" className="text-[12px] px-8 py-5 w-full pixel-pulse">
           ▶ START GAME
         </Button>
 
         {/* Suit multiplier reference */}
         <div className="lcd-screen pixel-border p-4 w-full">
-          <div className="text-primary text-[8px] mb-3 tracking-widest">SUIT MULTIPLIERS</div>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[7px]">
+          <div className="text-primary text-[13px] mb-3 tracking-widest">SUIT MULTIPLIERS</div>
+          <div className="flex flex-col gap-2 text-[12px]">
             <div><span className="text-red-400">♥ HEARTS</span> = 4×</div>
-            <div>♠ SPADES = 2×</div>
             <div><span className="text-red-400">♦ DIAMONDS</span> = 3×</div>
+            <div>♠ SPADES = 2×</div>
             <div>♣ CLUBS = 1×</div>
           </div>
-          <div className="mt-2 text-[7px] text-muted-foreground pt-2 border-t border-border">
+          <div className="mt-2 text-[12px] text-muted-foreground pt-2 border-t border-border">
             Sprint, Partner + 2 cards have no multiplier
           </div>
         </div>
@@ -466,11 +466,11 @@ export default function WorkoutPage() {
         <div className="flex gap-4 items-start">
           <PlayingCard card={card} size="md" />
           <div className="flex flex-col gap-2 flex-1">
-            {isDouble && <div className="text-accent text-[8px]">🔁 REPEAT!</div>}
-            <div className="text-primary text-[11px] leading-relaxed">{exercise.name}</div>
+            {isDouble && <div className="text-accent text-[13px]">🔁 REPEAT!</div>}
+            <div className="text-primary text-[12px] leading-relaxed">{exercise.name}</div>
             <div className="text-accent text-2xl font-bold">{amount} MIN</div>
             {exercise.notes && (
-              <div className="text-muted-foreground text-[7px] leading-relaxed">{exercise.notes}</div>
+              <div className="text-muted-foreground text-[12px] leading-relaxed">{exercise.notes}</div>
             )}
           </div>
         </div>
@@ -503,15 +503,15 @@ export default function WorkoutPage() {
                   }`}
                   data-testid={`player-${p.toLowerCase()}-indicator`}
                 >
-                  <div className="text-[9px] font-bold">PLAYER {p}</div>
-                  {isActive && <div className="text-[7px] mt-0.5">DRAWS NOW</div>}
+                  <div className="text-[14px] font-bold">PLAYER {p}</div>
+                  {isActive && <div className="text-[11px] mt-1 opacity-80">DRAWS NOW</div>}
                 </div>
               );
             })}
           </div>
         ) : (
           <div className="w-full py-3 text-center border border-border">
-            <div className="text-[9px] text-foreground">👤 SOLO MODE</div>
+            <div className="text-[12px] text-foreground">👤 SOLO MODE</div>
           </div>
         )}
 
@@ -534,15 +534,15 @@ export default function WorkoutPage() {
             )}
             <div className="w-40 h-56 bg-card pixel-border-primary flex flex-col items-center justify-center gap-3 pixel-pulse">
               <div className="text-primary text-2xl">🃏</div>
-              <div className="text-primary text-[10px] text-center leading-relaxed px-2">
+              <div className="text-primary text-[12px] text-center leading-relaxed px-2">
                 TAP TO<br />DRAW
               </div>
-              <div className="text-muted-foreground text-[7px]">{cardsRemaining} cards left</div>
+              <div className="text-muted-foreground text-[12px]">{cardsRemaining} cards left</div>
             </div>
           </div>
 
           {currentResult && (
-            <div className="text-muted-foreground text-[7px] text-center">
+            <div className="text-muted-foreground text-[12px] text-center">
               Last: {getRankDisplay(currentResult.card.rank)}{SUIT_SYMBOLS[currentResult.card.suit]} — {currentResult.exercise.name}
             </div>
           )}
@@ -579,24 +579,24 @@ export default function WorkoutPage() {
         {/* Exercise info — the hero of this screen */}
         <div className="lcd-screen pixel-border p-4 flex flex-col gap-3">
           {isDouble && (
-            <div className="text-accent text-[9px] tracking-widest">🔁 REPEAT LAST EXERCISE</div>
+            <div className="text-accent text-[12px] tracking-widest">🔁 REPEAT LAST EXERCISE</div>
           )}
-          <div className="text-primary text-[13px] leading-relaxed">{exercise.name}</div>
+          <div className="text-primary text-[12px] leading-relaxed">{exercise.name}</div>
           <div className="text-accent text-4xl font-bold leading-none">
             {formatAmount(amount, exercise.isTimeBased)}
           </div>
           {exercise.hasSuitMultiplier && !isDouble && (
-            <div className={`text-[8px] ${SUIT_COLORS[card.suit]}`}>
+            <div className={`text-[13px] ${SUIT_COLORS[card.suit]}`}>
               {SUIT_SYMBOLS[card.suit]} × {SUIT_MULT[card.suit]} multiplier
             </div>
           )}
           {exercise.notes && (
-            <div className="text-muted-foreground text-[8px] leading-relaxed border-t border-border pt-2 mt-1">
+            <div className="text-muted-foreground text-[13px] leading-relaxed border-t border-border pt-2 mt-1">
               {exercise.notes}
             </div>
           )}
           {drawerDrawsAgain && playerMode === "partner" && (
-            <div className={`text-[8px] mt-1 ${PLAYER_STYLES[currentDrawer].label}`}>
+            <div className={`text-[13px] mt-1 ${PLAYER_STYLES[currentDrawer].label}`}>
               ★ PLAYER {currentDrawer} DRAWS AGAIN
             </div>
           )}
@@ -606,7 +606,7 @@ export default function WorkoutPage() {
         <Button
           onClick={handleExerciseDone}
           data-testid="btn-exercise-done"
-          className="w-full text-[10px] py-5"
+          className="w-full text-[12px] py-5"
         >
           {cardsRemaining === 0 ? "FINISH WORKOUT ▶" : "DONE — NEXT CARD ▶"}
         </Button>
@@ -622,11 +622,11 @@ export default function WorkoutPage() {
 function ExerciseTable() {
   return (
     <details className="w-full">
-      <summary className="text-muted-foreground text-[8px] cursor-pointer select-none py-1 tracking-widest">
+      <summary className="text-muted-foreground text-[13px] cursor-pointer select-none py-1 tracking-widest">
         ▼ EXERCISE TABLE
       </summary>
       <div className="lcd-screen pixel-border mt-2 p-2">
-        <table className="w-full text-[7px]">
+        <table className="w-full text-[11px]">
           <thead>
             <tr className="text-muted-foreground border-b border-border">
               <td className="py-1 pr-2">CARD</td>
