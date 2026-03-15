@@ -66,73 +66,73 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* Game Boy retro color palette */
+/* NES Super Mario color palette */
 :root {
-  --button-outline: rgba(0,0,0, .15);
-  --badge-outline: rgba(0,0,0, .08);
-  --opaque-button-border-intensity: -10;
-  --elevate-1: rgba(0,0,0, .05);
-  --elevate-2: rgba(0,0,0, .10);
+  --button-outline: rgba(0,0,0, .25);
+  --badge-outline: rgba(0,0,0, .15);
+  --opaque-button-border-intensity: -12;
+  --elevate-1: rgba(0,0,0, .08);
+  --elevate-2: rgba(0,0,0, .16);
 
-  /* Game Boy LCD green palette */
-  --background: 90 30% 14%;       /* very dark green-brown */
-  --foreground: 87 55% 82%;       /* soft lcd green */
+  /* NES sky blue background, brick-brown panels, coin-yellow primary, Mario-red accent */
+  --background: 220 95% 67%;      /* NES sky blue #5C94FC */
+  --foreground: 0 0% 98%;         /* white */
 
-  --border: 87 30% 28%;
-  --input: 87 25% 22%;
-  --ring: 87 55% 60%;
+  --border: 20 90% 18%;           /* dark brick brown */
+  --input: 228 70% 58%;
+  --ring: 48 100% 49%;            /* coin yellow */
 
-  --card: 90 28% 18%;
-  --card-foreground: 87 55% 82%;
-  --card-border: 87 28% 30%;
+  --card: 20 100% 26%;            /* question-block brick brown */
+  --card-foreground: 0 0% 98%;
+  --card-border: 20 90% 14%;
 
-  --popover: 90 28% 18%;
-  --popover-foreground: 87 55% 82%;
-  --popover-border: 87 28% 30%;
+  --popover: 20 100% 26%;
+  --popover-foreground: 0 0% 98%;
+  --popover-border: 20 90% 14%;
 
-  --primary: 87 55% 55%;
-  --primary-foreground: 90 30% 10%;
+  --primary: 48 100% 49%;         /* coin yellow #FBD000 */
+  --primary-foreground: 0 0% 5%;  /* near-black text on yellow */
 
-  --secondary: 90 22% 24%;
-  --secondary-foreground: 87 50% 75%;
+  --secondary: 228 80% 42%;       /* deep NES blue */
+  --secondary-foreground: 0 0% 98%;
 
-  --muted: 90 20% 20%;
-  --muted-foreground: 87 30% 50%;
+  --muted: 220 80% 58%;           /* medium sky blue */
+  --muted-foreground: 220 55% 90%; /* pale sky white */
 
-  --accent: 55 80% 52%;           /* warm yellow for highlights */
-  --accent-foreground: 90 30% 10%;
+  --accent: 11 100% 42%;          /* Mario red #D82800 */
+  --accent-foreground: 0 0% 98%;
 
-  --destructive: 0 65% 52%;
+  --destructive: 0 85% 45%;
   --destructive-foreground: 0 0% 98%;
 
-  --chart-1: 87 55% 55%;
-  --chart-2: 55 80% 52%;
-  --chart-3: 200 70% 55%;
-  --chart-4: 300 50% 55%;
-  --chart-5: 30 80% 55%;
+  --chart-1: 48 100% 49%;
+  --chart-2: 11 100% 42%;
+  --chart-3: 120 100% 33%;
+  --chart-4: 228 80% 55%;
+  --chart-5: 30 90% 50%;
 
-  --sidebar: 90 30% 12%;
-  --sidebar-foreground: 87 55% 82%;
-  --sidebar-border: 87 25% 22%;
-  --sidebar-primary: 87 55% 55%;
-  --sidebar-primary-foreground: 90 30% 10%;
-  --sidebar-accent: 90 22% 22%;
-  --sidebar-accent-foreground: 87 50% 75%;
-  --sidebar-ring: 87 55% 60%;
+  --sidebar: 228 80% 42%;
+  --sidebar-foreground: 0 0% 98%;
+  --sidebar-border: 20 90% 18%;
+  --sidebar-primary: 48 100% 49%;
+  --sidebar-primary-foreground: 0 0% 5%;
+  --sidebar-accent: 220 80% 55%;
+  --sidebar-accent-foreground: 0 0% 98%;
+  --sidebar-ring: 48 100% 49%;
 
   --app-font-sans: 'Press Start 2P', 'Courier New', monospace;
   --app-font-serif: Georgia, serif;
   --app-font-mono: 'Press Start 2P', 'Courier New', monospace;
   --radius: 2px;
 
-  --shadow-2xs: 2px 2px 0px 0px hsl(87 30% 10% / 0.8);
-  --shadow-xs: 2px 2px 0px 0px hsl(87 30% 10% / 0.8);
-  --shadow-sm: 3px 3px 0px 0px hsl(87 30% 10% / 0.8);
-  --shadow: 3px 3px 0px 0px hsl(87 30% 10% / 0.8);
-  --shadow-md: 4px 4px 0px 0px hsl(87 30% 10% / 0.8);
-  --shadow-lg: 5px 5px 0px 0px hsl(87 30% 10% / 0.8);
-  --shadow-xl: 6px 6px 0px 0px hsl(87 30% 10% / 0.8);
-  --shadow-2xl: 8px 8px 0px 0px hsl(87 30% 10% / 0.8);
+  --shadow-2xs: 2px 2px 0px 0px hsl(20 90% 10% / 0.9);
+  --shadow-xs: 2px 2px 0px 0px hsl(20 90% 10% / 0.9);
+  --shadow-sm: 3px 3px 0px 0px hsl(20 90% 10% / 0.9);
+  --shadow: 3px 3px 0px 0px hsl(20 90% 10% / 0.9);
+  --shadow-md: 4px 4px 0px 0px hsl(20 90% 10% / 0.9);
+  --shadow-lg: 5px 5px 0px 0px hsl(20 90% 10% / 0.9);
+  --shadow-xl: 6px 6px 0px 0px hsl(20 90% 10% / 0.9);
+  --shadow-2xl: 8px 8px 0px 0px hsl(20 90% 10% / 0.9);
   --tracking-normal: 0.05em;
   --spacing: 0.25rem;
 
@@ -165,38 +165,23 @@
 /* Pixel border utility */
 .pixel-border {
   border: 2px solid hsl(var(--border));
-  box-shadow: 3px 3px 0px hsl(87 30% 10% / 0.9);
+  box-shadow: 3px 3px 0px hsl(20 90% 10% / 0.9);
 }
 
 .pixel-border-accent {
   border: 2px solid hsl(var(--accent));
-  box-shadow: 3px 3px 0px hsl(87 30% 10% / 0.9);
+  box-shadow: 3px 3px 0px hsl(20 90% 10% / 0.9);
 }
 
 .pixel-border-primary {
   border: 2px solid hsl(var(--primary));
-  box-shadow: 3px 3px 0px hsl(87 30% 10% / 0.9);
+  box-shadow: 3px 3px 0px hsl(20 90% 10% / 0.9);
 }
 
-/* Scanline overlay for LCD effect */
+/* Question-block panel (replaces LCD screen) */
 .lcd-screen {
   position: relative;
-  background: hsl(90 32% 16%);
-}
-
-.lcd-screen::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 3px,
-    rgba(0,0,0,0.06) 3px,
-    rgba(0,0,0,0.06) 4px
-  );
-  pointer-events: none;
-  z-index: 10;
+  background: hsl(20 100% 24%);
 }
 
 /* Card flip animation */
@@ -222,8 +207,8 @@
 
 /* Pixel pulse for active state */
 @keyframes pixelPulse {
-  0%, 100% { box-shadow: 3px 3px 0px hsl(87 30% 10% / 0.9), 0 0 0 0 hsl(87 55% 55% / 0.6); }
-  50% { box-shadow: 3px 3px 0px hsl(87 30% 10% / 0.9), 0 0 0 6px hsl(87 55% 55% / 0); }
+  0%, 100% { box-shadow: 3px 3px 0px hsl(20 90% 10% / 0.9), 0 0 0 0 hsl(48 100% 49% / 0.7); }
+  50% { box-shadow: 3px 3px 0px hsl(20 90% 10% / 0.9), 0 0 0 6px hsl(48 100% 49% / 0); }
 }
 
 .pixel-pulse {
