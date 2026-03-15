@@ -582,14 +582,16 @@ export default function WorkoutPage() {
             <div className="text-accent text-[12px] tracking-widest">🔁 REPEAT LAST EXERCISE</div>
           )}
           <div className="text-primary text-[12px] leading-relaxed">{exercise.name}</div>
-          <div className="text-accent text-4xl font-bold leading-none">
-            {formatAmount(amount, exercise.isTimeBased)}
-          </div>
-          {exercise.hasSuitMultiplier && !isDouble && (
-            <div className={`text-[13px] ${SUIT_COLORS[card.suit]}`}>
-              {SUIT_SYMBOLS[card.suit]} × {SUIT_MULT[card.suit]} multiplier
+          <div className="flex flex-col gap-1">
+            <div className="text-accent text-4xl font-bold leading-none">
+              {formatAmount(amount, exercise.isTimeBased)}
             </div>
-          )}
+            {exercise.hasSuitMultiplier && !isDouble && (
+              <div className={`text-[11px] ${SUIT_COLORS[card.suit]} opacity-80`}>
+                {exercise.baseUnits} base × {SUIT_MULT[card.suit]} {SUIT_SYMBOLS[card.suit]}
+              </div>
+            )}
+          </div>
           {exercise.notes && (
             <div className="text-muted-foreground text-[13px] leading-relaxed border-t border-border pt-2 mt-1">
               {exercise.notes}
