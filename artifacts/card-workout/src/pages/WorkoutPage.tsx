@@ -432,7 +432,7 @@ export default function WorkoutPage() {
             <div>♣ CLUBS = 1×</div>
           </div>
           <div className="mt-2 text-[12px] text-muted-foreground pt-2 border-t border-border">
-            Sprint, Partner + 2 cards have no multiplier
+            Sprint + Partner cards have no suit multiplier
           </div>
         </div>
       </div>
@@ -467,7 +467,7 @@ export default function WorkoutPage() {
         <div className="flex gap-4 items-start">
           <PlayingCard card={card} size="md" />
           <div className="flex flex-col gap-2 flex-1">
-            {isDouble && <div className="text-accent text-[13px]">🔁 REPEAT!</div>}
+            {isDouble && <div className="text-accent text-[13px]">×2 DOUBLE!</div>}
             <div className="text-primary text-[12px] leading-relaxed">{exercise.name}</div>
             <div className="text-accent text-2xl font-bold">{amount} MIN</div>
             {exercise.notes && (
@@ -580,7 +580,7 @@ export default function WorkoutPage() {
         {/* Exercise info — the hero of this screen */}
         <div className="lcd-screen pixel-border p-4 flex flex-col gap-3">
           {isDouble && (
-            <div className="text-accent text-[12px] tracking-widest">🔁 REPEAT LAST EXERCISE</div>
+            <div className="text-accent text-[12px] tracking-widest">×2 DOUBLE LAST EXERCISE</div>
           )}
           <div className="text-primary text-[12px] leading-relaxed">{exercise.name}</div>
           <div className="flex flex-col gap-1">

@@ -182,13 +182,13 @@ export function calculateResult(
   const exercise = EXERCISES[card.rank];
 
   if (card.rank === '2') {
-    // Repeat the last card's exercise for both players
+    // Double the last card's exercise amount for both players
     if (!lastResult) {
       return { exercise: EXERCISES['2'], amount: 0, isDouble: false };
     }
     return {
       exercise: lastResult.exercise,
-      amount: lastResult.amount,
+      amount: lastResult.amount * 2,
       isDouble: true,
     };
   }
