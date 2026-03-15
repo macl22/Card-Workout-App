@@ -336,20 +336,21 @@ export default function WorkoutPage() {
     if (exercise.isTimeBased) {
       setWorkoutRunning(false);
       setPhase("timer");
-    } else if (!drawerDrawsAgain) {
-      setCurrentDrawer((d) => (d === "A" ? "B" : "A"));
     }
   }, [deck, lastResult]);
 
   // "DONE" — advance after a non-timer card
   const handleExerciseDone = useCallback(() => {
+    if (!currentResult?.drawerDrawsAgain) {
+      setCurrentDrawer((d) => (d === "A" ? "B" : "A"));
+    }
     if (deck.length === 0) {
       setWorkoutRunning(false);
       setPhase("done");
       return;
     }
     setDrawState("waiting");
-  }, [deck.length]);
+  }, [currentResult, deck.length]);
 
   const handleTimerComplete = useCallback(() => {
     const drawerDrawsAgain = currentResult?.drawerDrawsAgain ?? false;
