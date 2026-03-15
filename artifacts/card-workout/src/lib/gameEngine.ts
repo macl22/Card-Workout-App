@@ -15,6 +15,13 @@ export interface Exercise {
   isTimeBased: boolean;
 }
 
+export type ExerciseMap = Record<Rank, Exercise>;
+
+export interface WorkoutPlanData {
+  name: string;
+  exercises: ExerciseMap;
+}
+
 export type GamePhase = 'setup' | 'playing' | 'timer' | 'done';
 
 export interface DrawnCardResult {
@@ -27,7 +34,7 @@ export interface DrawnCardResult {
   description: string;
 }
 
-export const EXERCISES: Record<Rank, Exercise> = {
+export const DEFAULT_EXERCISES: ExerciseMap = {
   A: {
     name: 'Burpees',
     baseUnits: 5,
@@ -133,6 +140,8 @@ export const EXERCISES: Record<Rank, Exercise> = {
   },
 };
 
+export const EXERCISES: ExerciseMap = DEFAULT_EXERCISES;
+
 export const SUIT_MULTIPLIERS: Record<Suit, number> = {
   hearts: 4,
   diamonds: 3,
@@ -178,13 +187,14 @@ export function shuffleDeck(deck: Card[]): Card[] {
 export function calculateResult(
   card: Card,
   lastResult: DrawnCardResult | null,
+  exerciseMap: ExerciseMap = DEFAULT_EXERCISES,
 ): { exercise: Exercise; amount: number; isDouble: boolean } {
-  const exercise = EXERCISES[card.rank];
+  const exercise = exerciseMap[card.rank];
 
   if (card.rank === '2') {
     // Double the last card's exercise amount for both players
     if (!lastResult) {
-      return { exercise: EXERCISES['2'], amount: 0, isDouble: false };
+      return { exercise: exerciseMap['2'], amount: 0, isDouble: false };
     }
     return {
       exercise: lastResult.exercise,
@@ -216,4 +226,124 @@ export function formatAmount(amount: number, isTimeBased: boolean): string {
     return `${amount} MIN`;
   }
   return `${amount} REPS`;
+}
+
+export const ALL_RANKS: Rank[] = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2'];
+
+export function exerciseMapToArray(exerciseMap: ExerciseMap): Array<Exercise & { rank: Rank }> {
+  return ALL_RANKS.map((rank) => ({ rank, ...exerciseMap[rank] }));
+}
+
+export function arrayToExerciseMap(arr: Array<{ rank: string; name: string; baseUnits: number | string; hasSuitMultiplier: boolean; type: 'solo' | 'partner'; notes?: string; isTimeBased: boolean }>): ExerciseMap {
+  const map = { ...DEFAULT_EXERCISES };
+  for (const item of arr) {
+    const rank = item.rank as Rank;
+    if (ALL_RANKS.includes(rank)) {
+      map[rank] = {
+        name: item.name,
+        baseUnits: item.baseUnits,
+        hasSuitMultiplier: item.hasSuitMultiplier,
+        type: item.type,
+        notes: item.notes,
+        isTimeBased: item.isTimeBased,
+      };
+    }
+  }
+  return map;
+}
+
+export function parseWorkoutText(text: string): { exercises: Array<Exercise & { rank: Rank }>, errors: string[] } {
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  const exercises: Array<Exercise & { rank: Rank }> = [];
+  const errors: string[] = [];
+
+  const rankAliases: Record<string, Rank> = {
+    'A': 'A', 'ACE': 'A',
+    'K': 'K', 'KING': 'K',
+    'Q': 'Q', 'QUEEN': 'Q',
+    'J': 'J', 'JACK': 'J',
+    '10': 'T',
+    '9': '9', '8': '8', '7': '7', '6': '6',
+    '5': '5', '4': '4', '3': '3', '2': '2',
+  };
+
+  for (const line of lines) {
+    if (/^[♥♦♠♣❤️💎⬆⬇]|^hearts|^diamonds|^spades|^clubs/i.test(line)) continue;
+    if (/^suit\s+multiplier/i.test(line)) continue;
+    if (/^[x×]\s*\d/i.test(line)) continue;
+
+    const match = line.match(/^(A|ACE|K|KING|Q|QUEEN|J|JACK|10|[2-9])\s*[-:—–.\)]\s*(.+)$/i);
+    if (!match) {
+      if (!/^\s*$/.test(line)) {
+        errors.push(`Could not parse: "${line}"`);
+      }
+      continue;
+    }
+
+    const rankKey = match[1].toUpperCase();
+    const rank = rankAliases[rankKey];
+    if (!rank) {
+      errors.push(`Unknown rank: "${match[1]}"`);
+      continue;
+    }
+
+    const rest = match[2].trim();
+
+    let name = rest;
+    let baseUnits: number | string = 5;
+    let hasSuitMultiplier = true;
+    let type: 'solo' | 'partner' = 'solo';
+    let isTimeBased = false;
+    let notes: string | undefined;
+
+    if (/\(doesn't multiply\)/i.test(rest) || /always\s+\d+\s*(seconds?|sec|min|minutes?)/i.test(rest)) {
+      hasSuitMultiplier = false;
+    }
+
+    if (/\(both people do\)/i.test(rest) || /\(partner\)/i.test(rest) || /\(both players?\)/i.test(rest)) {
+      type = 'partner';
+    }
+
+    const timeMatch = rest.match(/(\d+)\s*(min|minutes?)\b/i);
+    const secMatch = rest.match(/(\d+)\s*(seconds?|sec)\b/i);
+    const repMatch = rest.match(/[x×]\s*(\d+)/i);
+
+    if (timeMatch) {
+      baseUnits = parseInt(timeMatch[1], 10);
+      isTimeBased = true;
+    } else if (secMatch) {
+      baseUnits = parseInt(secMatch[1], 10) / 60;
+      isTimeBased = true;
+      hasSuitMultiplier = false;
+    } else if (repMatch) {
+      baseUnits = parseInt(repMatch[1], 10);
+      isTimeBased = false;
+    }
+
+    if (rank === '2' && /repeat/i.test(rest)) {
+      name = 'Repeat!';
+      baseUnits = 0;
+      hasSuitMultiplier = false;
+      isTimeBased = false;
+      notes = 'Both players each do the last exercise (one after the other)';
+    } else {
+      name = rest
+        .replace(/[x×]\s*\d+/gi, '')
+        .replace(/\d+\s*(min|minutes?|seconds?|sec)\b/gi, '')
+        .replace(/\(doesn't multiply\)/gi, '')
+        .replace(/\(both people do\)/gi, '')
+        .replace(/\(partner\)/gi, '')
+        .replace(/\(both players?\)/gi, '')
+        .replace(/always/gi, '')
+        .replace(/[-–—]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (!name) name = rest.trim();
+    }
+
+    exercises.push({ rank, name, baseUnits, hasSuitMultiplier, type, notes, isTimeBased });
+  }
+
+  return { exercises, errors };
 }

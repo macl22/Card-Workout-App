@@ -14,3 +14,55 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary List all saved workout plans
+ */
+export const ListWorkoutPlansResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  createdAt: zod.date(),
+});
+export const ListWorkoutPlansResponse = zod.array(ListWorkoutPlansResponseItem);
+
+/**
+ * @summary Save a new workout plan
+ */
+export const CreateWorkoutPlanBody = zod.object({
+  name: zod.string(),
+  exercises: zod.array(
+    zod.object({
+      rank: zod.string(),
+      name: zod.string(),
+      baseUnits: zod.union([zod.number(), zod.string()]),
+      hasSuitMultiplier: zod.boolean(),
+      type: zod.enum(["solo", "partner"]),
+      notes: zod.string().optional(),
+      isTimeBased: zod.boolean(),
+    }),
+  ),
+});
+
+/**
+ * @summary Get a single workout plan by ID
+ */
+export const GetWorkoutPlanParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetWorkoutPlanResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  exercises: zod.array(
+    zod.object({
+      rank: zod.string(),
+      name: zod.string(),
+      baseUnits: zod.union([zod.number(), zod.string()]),
+      hasSuitMultiplier: zod.boolean(),
+      type: zod.enum(["solo", "partner"]),
+      notes: zod.string().optional(),
+      isTimeBased: zod.boolean(),
+    }),
+  ),
+  createdAt: zod.date(),
+});

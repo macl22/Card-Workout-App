@@ -5,18 +5,26 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  CreateWorkoutPlanBody,
+  HealthStatus,
+  WorkoutPlanFull,
+  WorkoutPlanSummary,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -92,6 +100,254 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List all saved workout plans
+ */
+export const getListWorkoutPlansUrl = () => {
+  return `/api/workouts`;
+};
+
+export const listWorkoutPlans = async (
+  options?: RequestInit,
+): Promise<WorkoutPlanSummary[]> => {
+  return customFetch<WorkoutPlanSummary[]>(getListWorkoutPlansUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListWorkoutPlansQueryKey = () => {
+  return [`/api/workouts`] as const;
+};
+
+export const getListWorkoutPlansQueryOptions = <
+  TData = Awaited<ReturnType<typeof listWorkoutPlans>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listWorkoutPlans>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListWorkoutPlansQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listWorkoutPlans>>
+  > = ({ signal }) => listWorkoutPlans({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listWorkoutPlans>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListWorkoutPlansQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listWorkoutPlans>>
+>;
+export type ListWorkoutPlansQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all saved workout plans
+ */
+
+export function useListWorkoutPlans<
+  TData = Awaited<ReturnType<typeof listWorkoutPlans>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listWorkoutPlans>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListWorkoutPlansQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save a new workout plan
+ */
+export const getCreateWorkoutPlanUrl = () => {
+  return `/api/workouts`;
+};
+
+export const createWorkoutPlan = async (
+  createWorkoutPlanBody: CreateWorkoutPlanBody,
+  options?: RequestInit,
+): Promise<WorkoutPlanFull> => {
+  return customFetch<WorkoutPlanFull>(getCreateWorkoutPlanUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createWorkoutPlanBody),
+  });
+};
+
+export const getCreateWorkoutPlanMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createWorkoutPlan>>,
+    TError,
+    { data: BodyType<CreateWorkoutPlanBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createWorkoutPlan>>,
+  TError,
+  { data: BodyType<CreateWorkoutPlanBody> },
+  TContext
+> => {
+  const mutationKey = ["createWorkoutPlan"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createWorkoutPlan>>,
+    { data: BodyType<CreateWorkoutPlanBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createWorkoutPlan(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateWorkoutPlanMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createWorkoutPlan>>
+>;
+export type CreateWorkoutPlanMutationBody = BodyType<CreateWorkoutPlanBody>;
+export type CreateWorkoutPlanMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Save a new workout plan
+ */
+export const useCreateWorkoutPlan = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createWorkoutPlan>>,
+    TError,
+    { data: BodyType<CreateWorkoutPlanBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createWorkoutPlan>>,
+  TError,
+  { data: BodyType<CreateWorkoutPlanBody> },
+  TContext
+> => {
+  return useMutation(getCreateWorkoutPlanMutationOptions(options));
+};
+
+/**
+ * @summary Get a single workout plan by ID
+ */
+export const getGetWorkoutPlanUrl = (id: number) => {
+  return `/api/workouts/${id}`;
+};
+
+export const getWorkoutPlan = async (
+  id: number,
+  options?: RequestInit,
+): Promise<WorkoutPlanFull> => {
+  return customFetch<WorkoutPlanFull>(getGetWorkoutPlanUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetWorkoutPlanQueryKey = (id: number) => {
+  return [`/api/workouts/${id}`] as const;
+};
+
+export const getGetWorkoutPlanQueryOptions = <
+  TData = Awaited<ReturnType<typeof getWorkoutPlan>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getWorkoutPlan>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetWorkoutPlanQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkoutPlan>>> = ({
+    signal,
+  }) => getWorkoutPlan(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getWorkoutPlan>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetWorkoutPlanQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getWorkoutPlan>>
+>;
+export type GetWorkoutPlanQueryError = ErrorType<void>;
+
+/**
+ * @summary Get a single workout plan by ID
+ */
+
+export function useGetWorkoutPlan<
+  TData = Awaited<ReturnType<typeof getWorkoutPlan>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getWorkoutPlan>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetWorkoutPlanQueryOptions(id, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

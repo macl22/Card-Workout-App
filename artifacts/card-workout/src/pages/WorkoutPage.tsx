@@ -7,18 +7,22 @@ import {
   formatAmount,
   SUIT_SYMBOLS,
   SUIT_COLORS,
-  EXERCISES,
+  DEFAULT_EXERCISES,
+  ALL_RANKS,
+  exerciseMapToArray,
+  arrayToExerciseMap,
+  parseWorkoutText,
   type Card,
   type DrawnCardResult,
   type GamePhase,
   type Rank,
+  type ExerciseMap,
+  type Exercise,
 } from "@/lib/gameEngine";
 import { Button } from "@/components/ui/button";
 
-const ALL_RANKS: Rank[] = ["A","K","Q","J","T","9","8","7","6","5","4","3","2"];
 const SUIT_MULT: Record<string, number> = { hearts: 4, diamonds: 3, spades: 2, clubs: 1 };
 
-// Player color scheme: A = green (primary), B = yellow (accent)
 const PLAYER_STYLES = {
   A: {
     bg: "bg-primary",
@@ -35,6 +39,46 @@ const PLAYER_STYLES = {
     dim: "text-accent/40",
   },
 };
+
+type AppScreen = 'choose' | 'browse' | 'paste' | 'edit' | 'setup' | 'playing' | 'timer' | 'done';
+
+interface SavedWorkout {
+  id: number;
+  name: string;
+  createdAt: string;
+}
+
+interface SavedWorkoutFull {
+  id: number;
+  name: string;
+  exercises: Array<{ rank: string; name: string; baseUnits: number | string; hasSuitMultiplier: boolean; type: 'solo' | 'partner'; notes?: string; isTimeBased: boolean }>;
+  createdAt: string;
+}
+
+const API_BASE = '/api';
+
+async function fetchWorkouts(): Promise<SavedWorkout[]> {
+  const res = await fetch(`${API_BASE}/workouts`);
+  if (!res.ok) return [];
+  return res.json();
+}
+
+async function fetchWorkout(id: number): Promise<SavedWorkoutFull | null> {
+  const res = await fetch(`${API_BASE}/workouts/${id}`);
+  if (!res.ok) return null;
+  return res.json();
+}
+
+async function saveWorkout(name: string, exercises: ExerciseMap): Promise<SavedWorkoutFull | null> {
+  const arr = exerciseMapToArray(exercises);
+  const res = await fetch(`${API_BASE}/workouts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, exercises: arr }),
+  });
+  if (!res.ok) return null;
+  return res.json();
+}
 
 // ─── Countdown Timer Component ──────────────────────────────────────────────
 
@@ -55,7 +99,6 @@ function CountdownTimer({
 
   useEffect(() => () => { if (intervalRef.current) clearInterval(intervalRef.current); }, []);
 
-  // Trigger onComplete after state settles
   useEffect(() => {
     if (justFinished) {
       setJustFinished(false);
@@ -89,7 +132,6 @@ function CountdownTimer({
 
   return (
     <div className="flex flex-col items-center gap-5 w-full">
-      {/* Big timer display */}
       <div className="lcd-screen pixel-border w-full py-8 px-4 flex flex-col items-center gap-4" data-testid="countdown-timer">
         <div className="text-muted-foreground text-[13px] tracking-widest">TIMER</div>
         <div
@@ -98,14 +140,12 @@ function CountdownTimer({
         >
           {String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
         </div>
-        {/* Pixel progress bar */}
         <div className="w-full h-4 bg-muted border border-border overflow-hidden">
           <div className="h-full bg-primary transition-all duration-1000" style={{ width: `${progress}%` }} />
         </div>
         {isDone && <div className="text-accent text-[12px] blink">TIME'S UP!</div>}
       </div>
 
-      {/* Controls — always show all 3 */}
       <div className="grid grid-cols-3 gap-3 w-full">
         <Button
           variant={running ? "secondary" : "default"}
@@ -265,11 +305,411 @@ function WorkoutSummary({ elapsed, onRestart }: { elapsed: number; onRestart: ()
   );
 }
 
+// ─── Exercise Table (read-only reference) ─────────────────────────────────────
+
+function ExerciseTable({ exercises }: { exercises: ExerciseMap }) {
+  return (
+    <details className="w-full">
+      <summary className="text-muted-foreground text-[13px] cursor-pointer select-none py-1 tracking-widest">
+        ▼ EXERCISE TABLE
+      </summary>
+      <div className="lcd-screen pixel-border mt-2 p-2">
+        <table className="w-full text-[11px]">
+          <thead>
+            <tr className="text-muted-foreground border-b border-border">
+              <td className="py-1 pr-2">CARD</td>
+              <td className="py-1 pr-2">EXERCISE</td>
+              <td className="py-1 pr-2">BASE</td>
+              <td className="py-1">MULT?</td>
+            </tr>
+          </thead>
+          <tbody className="text-foreground">
+            {ALL_RANKS.map((rank) => {
+              const ex = exercises[rank];
+              return (
+                <tr key={rank} className="border-b border-border/30">
+                  <td className="py-0.5 pr-2 text-accent">{getRankDisplay(rank)}</td>
+                  <td className="py-0.5 pr-2">{ex.name}</td>
+                  <td className="py-0.5 pr-2">{ex.isTimeBased ? `${ex.baseUnits}m` : ex.baseUnits}</td>
+                  <td className="py-0.5">{ex.hasSuitMultiplier ? "✓" : "—"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
+// ─── Choose Your Workout Screen ──────────────────────────────────────────────
+
+function ChooseWorkoutScreen({
+  onQuickStart,
+  onBrowse,
+}: {
+  onQuickStart: () => void;
+  onBrowse: () => void;
+}) {
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center p-4 gap-6 max-w-sm mx-auto">
+      <div className="text-center flex flex-col gap-2">
+        <div className="text-[13px] text-muted-foreground tracking-widest">MARCH FITNESS</div>
+        <h1 className="text-primary text-2xl leading-tight tracking-wide">CARD<br/>WORKOUT</h1>
+        <div className="text-[13px] text-muted-foreground">52 CARDS · NO JOKERS</div>
+      </div>
+
+      <div className="flex flex-col gap-3 w-full">
+        <button
+          onClick={onQuickStart}
+          className="lcd-screen pixel-border p-5 w-full text-left flex flex-col gap-1 hover:border-primary transition-colors cursor-pointer"
+          data-testid="btn-quick-start"
+        >
+          <div className="text-primary text-[14px] font-bold tracking-widest">MARCH FITNESS STANDARD</div>
+          <div className="text-muted-foreground text-[12px]">Quick start with the default workout plan</div>
+        </button>
+
+        <button
+          onClick={onBrowse}
+          className="lcd-screen pixel-border p-5 w-full text-left flex flex-col gap-1 hover:border-primary transition-colors cursor-pointer"
+          data-testid="btn-browse-create"
+        >
+          <div className="text-primary text-[14px] font-bold tracking-widest">BROWSE / CREATE</div>
+          <div className="text-muted-foreground text-[12px]">Pick a saved workout, paste a new one, or customize</div>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Browse / Create Screen ──────────────────────────────────────────────────
+
+function BrowseScreen({
+  onBack,
+  onSelectWorkout,
+  onPasteNew,
+  onEditDefault,
+}: {
+  onBack: () => void;
+  onSelectWorkout: (id: number) => void;
+  onPasteNew: () => void;
+  onEditDefault: () => void;
+}) {
+  const [workouts, setWorkouts] = useState<SavedWorkout[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchWorkouts().then((w) => {
+      setWorkouts(w);
+      setLoading(false);
+    });
+  }, []);
+
+  return (
+    <div className="min-h-screen flex flex-col p-4 gap-4 max-w-sm mx-auto">
+      <button onClick={onBack} className="text-muted-foreground text-[12px] self-start cursor-pointer" data-testid="btn-back-browse">
+        ← BACK
+      </button>
+
+      <div className="text-primary text-[14px] tracking-widest font-bold">WORKOUT LIBRARY</div>
+
+      <button
+        onClick={onPasteNew}
+        className="lcd-screen pixel-border p-4 w-full text-left flex flex-col gap-1 hover:border-primary transition-colors cursor-pointer"
+        data-testid="btn-paste-new"
+      >
+        <div className="text-accent text-[13px] font-bold tracking-widest">📋 PASTE NEW WORKOUT</div>
+        <div className="text-muted-foreground text-[11px]">Paste a block of text and parse it into a plan</div>
+      </button>
+
+      <button
+        onClick={onEditDefault}
+        className="lcd-screen pixel-border p-4 w-full text-left flex flex-col gap-1 hover:border-primary transition-colors cursor-pointer"
+        data-testid="btn-edit-default"
+      >
+        <div className="text-accent text-[13px] font-bold tracking-widest">✏️ START FROM MARCH FITNESS STANDARD</div>
+        <div className="text-muted-foreground text-[11px]">Load the default plan into the editor for tweaking</div>
+      </button>
+
+      <div className="text-muted-foreground text-[12px] tracking-widest mt-2">SAVED WORKOUTS</div>
+
+      {loading ? (
+        <div className="text-muted-foreground text-[12px] text-center py-4">Loading...</div>
+      ) : workouts.length === 0 ? (
+        <div className="lcd-screen pixel-border p-4 text-center">
+          <div className="text-muted-foreground text-[12px]">No saved workouts yet</div>
+          <div className="text-muted-foreground text-[11px] mt-1">Create one above!</div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {workouts.map((w) => (
+            <button
+              key={w.id}
+              onClick={() => onSelectWorkout(w.id)}
+              className="lcd-screen pixel-border p-3 w-full text-left hover:border-primary transition-colors cursor-pointer"
+              data-testid={`saved-workout-${w.id}`}
+            >
+              <div className="text-foreground text-[13px] font-bold">{w.name}</div>
+              <div className="text-muted-foreground text-[11px]">
+                {new Date(w.createdAt).toLocaleDateString()}
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Paste & Parse Screen ────────────────────────────────────────────────────
+
+function PasteScreen({
+  onBack,
+  onConfirm,
+}: {
+  onBack: () => void;
+  onConfirm: (exercises: ExerciseMap) => void;
+}) {
+  const [text, setText] = useState('');
+  const [parsed, setParsed] = useState<Array<Exercise & { rank: Rank }> | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [planName, setPlanName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const handleParse = () => {
+    const result = parseWorkoutText(text);
+    setParsed(result.exercises);
+    setErrors(result.errors);
+  };
+
+  const getExerciseMap = (): ExerciseMap => {
+    if (!parsed) return DEFAULT_EXERCISES;
+    return arrayToExerciseMap(parsed);
+  };
+
+  const handleSave = async () => {
+    if (!planName.trim()) return;
+    setSaving(true);
+    await saveWorkout(planName.trim(), getExerciseMap());
+    setSaving(false);
+    setSaved(true);
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col p-4 gap-4 max-w-sm mx-auto">
+      <button onClick={onBack} className="text-muted-foreground text-[12px] self-start cursor-pointer" data-testid="btn-back-paste">
+        ← BACK
+      </button>
+
+      <div className="text-primary text-[14px] tracking-widest font-bold">PASTE WORKOUT</div>
+
+      <div className="lcd-screen pixel-border p-3">
+        <div className="text-muted-foreground text-[11px] mb-2">
+          Format: rank followed by exercise, e.g.<br/>
+          <span className="text-foreground">A - Burpees x5</span><br/>
+          <span className="text-foreground">K - Sprint! 1 min (doesn't multiply)</span><br/>
+          <span className="text-foreground">5 - Wall Sit 1 min (both people do)</span>
+        </div>
+      </div>
+
+      <textarea
+        value={text}
+        onChange={(e) => { setText(e.target.value); setParsed(null); setErrors([]); setSaved(false); }}
+        placeholder="Paste your workout plan here..."
+        className="w-full h-48 p-3 bg-background border-2 border-border text-foreground text-[13px] resize-none focus:border-primary outline-none"
+        data-testid="paste-textarea"
+      />
+
+      <Button onClick={handleParse} disabled={!text.trim()} className="w-full text-[12px]" data-testid="btn-parse">
+        PARSE WORKOUT
+      </Button>
+
+      {parsed && (
+        <>
+          <div className="lcd-screen pixel-border p-2">
+            <div className="text-primary text-[12px] tracking-widest mb-2">PARSED EXERCISES ({parsed.length}/13)</div>
+            <table className="w-full text-[11px]">
+              <thead>
+                <tr className="text-muted-foreground border-b border-border">
+                  <td className="py-1 pr-2">CARD</td>
+                  <td className="py-1 pr-2">EXERCISE</td>
+                  <td className="py-1 pr-2">BASE</td>
+                  <td className="py-1">TYPE</td>
+                </tr>
+              </thead>
+              <tbody>
+                {parsed.map((ex) => (
+                  <tr key={ex.rank} className="border-b border-border/30">
+                    <td className="py-0.5 pr-2 text-accent">{getRankDisplay(ex.rank)}</td>
+                    <td className="py-0.5 pr-2 text-foreground">{ex.name}</td>
+                    <td className="py-0.5 pr-2 text-foreground">{ex.isTimeBased ? `${ex.baseUnits}m` : ex.baseUnits}</td>
+                    <td className="py-0.5 text-foreground">{ex.type === 'partner' ? '👥' : '👤'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {errors.length > 0 && (
+            <div className="lcd-screen pixel-border p-2 border-red-400">
+              <div className="text-red-400 text-[12px] tracking-widest mb-1">WARNINGS</div>
+              {errors.map((err, i) => (
+                <div key={i} className="text-red-400 text-[11px]">{err}</div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-2">
+            <input
+              type="text"
+              value={planName}
+              onChange={(e) => { setPlanName(e.target.value); setSaved(false); }}
+              placeholder="Name this workout (optional)"
+              className="w-full p-3 bg-background border-2 border-border text-foreground text-[13px] focus:border-primary outline-none"
+              data-testid="plan-name-input"
+            />
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={handleSave}
+                disabled={!planName.trim() || saving || saved}
+                className="flex-1 text-[12px]"
+                data-testid="btn-save-plan"
+              >
+                {saved ? '✓ SAVED' : saving ? 'SAVING...' : 'SAVE TO LIBRARY'}
+              </Button>
+              <Button
+                onClick={() => onConfirm(getExerciseMap())}
+                className="flex-1 text-[12px]"
+                data-testid="btn-confirm-paste"
+              >
+                CONFIRM ▶
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ─── Edit Exercise Screen ────────────────────────────────────────────────────
+
+function EditScreen({
+  initialExercises,
+  initialName,
+  onBack,
+  onConfirm,
+}: {
+  initialExercises: ExerciseMap;
+  initialName: string;
+  onBack: () => void;
+  onConfirm: (exercises: ExerciseMap) => void;
+}) {
+  const [exercises, setExercises] = useState<ExerciseMap>({ ...initialExercises });
+  const [planName, setPlanName] = useState(initialName);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const updateExercise = (rank: Rank, field: string, value: string | number | boolean) => {
+    setExercises((prev) => ({
+      ...prev,
+      [rank]: { ...prev[rank], [field]: value },
+    }));
+    setSaved(false);
+  };
+
+  const handleSave = async () => {
+    if (!planName.trim()) return;
+    setSaving(true);
+    await saveWorkout(planName.trim(), exercises);
+    setSaving(false);
+    setSaved(true);
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col p-4 gap-4 max-w-sm mx-auto">
+      <button onClick={onBack} className="text-muted-foreground text-[12px] self-start cursor-pointer" data-testid="btn-back-edit">
+        ← BACK
+      </button>
+
+      <div className="text-primary text-[14px] tracking-widest font-bold">EDIT WORKOUT</div>
+
+      <input
+        type="text"
+        value={planName}
+        onChange={(e) => { setPlanName(e.target.value); setSaved(false); }}
+        placeholder="Workout name"
+        className="w-full p-3 bg-background border-2 border-border text-foreground text-[13px] focus:border-primary outline-none"
+        data-testid="edit-plan-name"
+      />
+
+      <div className="lcd-screen pixel-border p-2 flex flex-col gap-1">
+        {ALL_RANKS.map((rank) => {
+          const ex = exercises[rank];
+          const isRepeat = rank === '2';
+          return (
+            <div key={rank} className="flex items-center gap-2 border-b border-border/30 py-1.5">
+              <div className="text-accent text-[13px] font-bold w-8 shrink-0">{getRankDisplay(rank)}</div>
+              {isRepeat ? (
+                <div className="text-muted-foreground text-[12px] flex-1">Repeat! (fixed)</div>
+              ) : (
+                <>
+                  <input
+                    type="text"
+                    value={ex.name}
+                    onChange={(e) => updateExercise(rank, 'name', e.target.value)}
+                    className="flex-1 bg-transparent border-b border-border/50 text-foreground text-[12px] py-0.5 px-1 focus:border-primary outline-none min-w-0"
+                    data-testid={`edit-name-${rank}`}
+                  />
+                  <input
+                    type="number"
+                    value={typeof ex.baseUnits === 'number' ? ex.baseUnits : parseFloat(String(ex.baseUnits)) || 0}
+                    onChange={(e) => updateExercise(rank, 'baseUnits', parseFloat(e.target.value) || 0)}
+                    className="w-12 bg-transparent border-b border-border/50 text-foreground text-[12px] py-0.5 px-1 focus:border-primary outline-none text-center"
+                    data-testid={`edit-base-${rank}`}
+                  />
+                  <button
+                    onClick={() => updateExercise(rank, 'isTimeBased', !ex.isTimeBased)}
+                    className={`text-[10px] px-1.5 py-0.5 border cursor-pointer ${ex.isTimeBased ? 'border-primary text-primary' : 'border-border text-muted-foreground'}`}
+                    data-testid={`edit-time-${rank}`}
+                  >
+                    {ex.isTimeBased ? 'MIN' : 'REP'}
+                  </button>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="flex gap-2">
+        <Button
+          variant="outline"
+          onClick={handleSave}
+          disabled={!planName.trim() || saving || saved}
+          className="flex-1 text-[12px]"
+          data-testid="btn-save-edit"
+        >
+          {saved ? '✓ SAVED' : saving ? 'SAVING...' : 'SAVE'}
+        </Button>
+        <Button
+          onClick={() => onConfirm(exercises)}
+          className="flex-1 text-[12px]"
+          data-testid="btn-confirm-edit"
+        >
+          CONFIRM ▶
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 // ─── Main Workout Page ────────────────────────────────────────────────────────
 
 export default function WorkoutPage() {
-  const [phase, setPhase] = useState<GamePhase>("setup");
-  // "waiting" = deck shown, ready to draw. "revealed" = card drawn, showing exercise
+  const [screen, setScreen] = useState<AppScreen>('choose');
   const [drawState, setDrawState] = useState<"waiting" | "revealed">("waiting");
   const [deck, setDeck] = useState<Card[]>([]);
   const [currentResult, setCurrentResult] = useState<DrawnCardResult | null>(null);
@@ -280,6 +720,9 @@ export default function WorkoutPage() {
   const [workoutRunning, setWorkoutRunning] = useState(false);
   const workoutTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [playerMode, setPlayerMode] = useState<"partner" | "solo">("partner");
+  const [activeExercises, setActiveExercises] = useState<ExerciseMap>(DEFAULT_EXERCISES);
+  const [editExercises, setEditExercises] = useState<ExerciseMap>(DEFAULT_EXERCISES);
+  const [editName, setEditName] = useState('');
 
   useEffect(() => {
     if (workoutRunning) {
@@ -290,7 +733,8 @@ export default function WorkoutPage() {
     return () => { if (workoutTimerRef.current) clearInterval(workoutTimerRef.current); };
   }, [workoutRunning]);
 
-  const startGame = useCallback(() => {
+  const startGame = useCallback((exercises: ExerciseMap) => {
+    setActiveExercises(exercises);
     const newDeck = shuffleDeck(createDeck());
     setDeck(newDeck);
     setCurrentResult(null);
@@ -299,7 +743,7 @@ export default function WorkoutPage() {
     setElapsed(0);
     setWorkoutRunning(true);
     setDrawState("waiting");
-    setPhase("playing");
+    setScreen("playing");
   }, []);
 
   const drawCard = useCallback(() => {
@@ -311,7 +755,7 @@ export default function WorkoutPage() {
     const [topCard, ...restDeck] = deck;
     setDeck(restDeck);
 
-    const { exercise, amount, isDouble } = calculateResult(topCard, lastResult);
+    const { exercise, amount, isDouble } = calculateResult(topCard, lastResult, activeExercises);
     const isPartner = exercise.type === "partner";
     const isRepeatCard = topCard.rank === "2";
 
@@ -333,18 +777,17 @@ export default function WorkoutPage() {
 
     if (exercise.isTimeBased) {
       setWorkoutRunning(false);
-      setPhase("timer");
+      setScreen("timer");
     }
-  }, [deck, lastResult]);
+  }, [deck, lastResult, activeExercises]);
 
-  // "DONE" — advance after a non-timer card
   const handleExerciseDone = useCallback(() => {
     if (!currentResult?.drawerDrawsAgain) {
       setCurrentDrawer((d) => (d === "A" ? "B" : "A"));
     }
     if (deck.length === 0) {
       setWorkoutRunning(false);
-      setPhase("done");
+      setScreen("done");
       return;
     }
     setDrawState("waiting");
@@ -356,18 +799,100 @@ export default function WorkoutPage() {
     setWorkoutRunning(true);
     if (deck.length === 0) {
       setWorkoutRunning(false);
-      setPhase("done");
+      setScreen("done");
     } else {
       setDrawState("waiting");
-      setPhase("playing");
+      setScreen("playing");
     }
   }, [currentResult, deck.length]);
 
+  const handleQuickStart = () => {
+    setActiveExercises(DEFAULT_EXERCISES);
+    setScreen("setup");
+  };
+
+  const handleBrowse = () => {
+    setScreen("browse");
+  };
+
+  const handleSelectWorkout = async (id: number) => {
+    const plan = await fetchWorkout(id);
+    if (plan) {
+      const map = arrayToExerciseMap(plan.exercises);
+      setEditExercises(map);
+      setEditName(plan.name);
+      setScreen("edit");
+    }
+  };
+
+  const handlePasteNew = () => {
+    setScreen("paste");
+  };
+
+  const handleEditDefault = () => {
+    setEditExercises({ ...DEFAULT_EXERCISES });
+    setEditName('March Fitness Standard');
+    setScreen("edit");
+  };
+
+  const handlePasteConfirm = (exercises: ExerciseMap) => {
+    setActiveExercises(exercises);
+    setScreen("setup");
+  };
+
+  const handleEditConfirm = (exercises: ExerciseMap) => {
+    setActiveExercises(exercises);
+    setScreen("setup");
+  };
+
   const cardsRemaining = deck.length;
 
+  // ── Choose Your Workout ─────────────────────────────────────────────────
+  if (screen === 'choose') {
+    return (
+      <ChooseWorkoutScreen
+        onQuickStart={handleQuickStart}
+        onBrowse={handleBrowse}
+      />
+    );
+  }
+
+  // ── Browse / Create ─────────────────────────────────────────────────────
+  if (screen === 'browse') {
+    return (
+      <BrowseScreen
+        onBack={() => setScreen('choose')}
+        onSelectWorkout={handleSelectWorkout}
+        onPasteNew={handlePasteNew}
+        onEditDefault={handleEditDefault}
+      />
+    );
+  }
+
+  // ── Paste & Parse ───────────────────────────────────────────────────────
+  if (screen === 'paste') {
+    return (
+      <PasteScreen
+        onBack={() => setScreen('browse')}
+        onConfirm={handlePasteConfirm}
+      />
+    );
+  }
+
+  // ── Edit ────────────────────────────────────────────────────────────────
+  if (screen === 'edit') {
+    return (
+      <EditScreen
+        initialExercises={editExercises}
+        initialName={editName}
+        onBack={() => setScreen('browse')}
+        onConfirm={handleEditConfirm}
+      />
+    );
+  }
+
   // ── Setup Screen ─────────────────────────────────────────────────────────
-  if (phase === "setup") {
-    // Example card: 8♠ = Curl-to-Press, 5 base × 2 (spade) = 10 reps
+  if (screen === "setup") {
     const exampleCard: Card = { rank: "8", suit: "spades" };
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4 gap-5 max-w-sm mx-auto">
@@ -377,21 +902,21 @@ export default function WorkoutPage() {
           <div className="text-[13px] text-muted-foreground">52 CARDS · NO JOKERS</div>
         </div>
 
-        {/* Example card */}
         <div className="lcd-screen pixel-border p-3 w-full flex flex-col gap-3">
           <div className="text-[13px] text-muted-foreground tracking-widest text-center">EXAMPLE</div>
           <div className="flex items-center gap-3">
             <PlayingCard card={exampleCard} size="sm" />
             <div className="flex flex-col gap-1 flex-1">
               <div className="text-muted-foreground text-[12px]">PLAYER A DRAWS 8♠</div>
-              <div className="text-primary text-[12px]">Curl-to-Press</div>
-              <div className="text-accent text-base font-bold">10 REPS</div>
-              <div className="text-muted-foreground text-[12px]">5 × 2 ♠ spade</div>
+              <div className="text-primary text-[12px]">{activeExercises['8'].name}</div>
+              <div className="text-accent text-base font-bold">
+                {(activeExercises['8'].baseUnits as number) * 2} {activeExercises['8'].isTimeBased ? 'MIN' : 'REPS'}
+              </div>
+              <div className="text-muted-foreground text-[12px]">{activeExercises['8'].baseUnits} × 2 ♠ spade</div>
             </div>
           </div>
         </div>
 
-        {/* Mode select */}
         <div className="lcd-screen pixel-border p-4 w-full flex flex-col gap-3">
           <div className="text-[13px] text-muted-foreground tracking-widest text-center">SELECT MODE</div>
           <div className="flex gap-2">
@@ -416,11 +941,18 @@ export default function WorkoutPage() {
           </div>
         </div>
 
-        <Button onClick={startGame} data-testid="btn-start" className="text-[12px] px-8 py-5 w-full pixel-pulse">
+        <Button onClick={() => startGame(activeExercises)} data-testid="btn-start" className="text-[12px] px-8 py-5 w-full pixel-pulse">
           ▶ START GAME
         </Button>
 
-        {/* Suit multiplier reference */}
+        <button
+          onClick={() => setScreen('choose')}
+          className="text-muted-foreground text-[12px] cursor-pointer"
+          data-testid="btn-change-workout"
+        >
+          ← CHANGE WORKOUT
+        </button>
+
         <div className="lcd-screen pixel-border p-4 w-full">
           <div className="text-primary text-[13px] mb-3 tracking-widest">SUIT MULTIPLIERS</div>
           <div className="flex flex-col gap-2 text-[12px]">
@@ -438,22 +970,21 @@ export default function WorkoutPage() {
   }
 
   // ── Done Screen ───────────────────────────────────────────────────────────
-  if (phase === "done") {
+  if (screen === "done") {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4">
-        <WorkoutSummary elapsed={elapsed} onRestart={() => setPhase("setup")} />
+        <WorkoutSummary elapsed={elapsed} onRestart={() => setScreen("choose")} />
       </div>
     );
   }
 
   // ── Timer Screen ──────────────────────────────────────────────────────────
-  if (phase === "timer" && currentResult) {
+  if (screen === "timer" && currentResult) {
     const { exercise, amount, card, isDouble } = currentResult;
     return (
       <div className="min-h-screen flex flex-col p-4 gap-4 max-w-sm mx-auto">
         <StatusBar cardsRemaining={cardsRemaining} elapsed={elapsed} />
 
-        {/* Player banner */}
         <PlayerBanner
           drawer={currentDrawer}
           mode={playerMode}
@@ -461,7 +992,6 @@ export default function WorkoutPage() {
           isRepeat={isDouble}
         />
 
-        {/* Card + exercise */}
         <div className="flex gap-4 items-start">
           <PlayingCard card={card} size="md" />
           <div className="flex flex-col gap-2 flex-1">
@@ -474,19 +1004,17 @@ export default function WorkoutPage() {
           </div>
         </div>
 
-        {/* Timer */}
         <CountdownTimer durationMinutes={amount} onComplete={handleTimerComplete} />
       </div>
     );
   }
 
   // ── Playing Screen — WAITING to draw ──────────────────────────────────────
-  if (phase === "playing" && drawState === "waiting") {
+  if (screen === "playing" && drawState === "waiting") {
     return (
       <div className="min-h-screen flex flex-col p-4 gap-4 max-w-sm mx-auto">
         <StatusBar cardsRemaining={cardsRemaining} elapsed={elapsed} />
 
-        {/* Player turn banner */}
         {playerMode === "partner" ? (
           <div className="flex gap-2 w-full">
             {(["A","B"] as const).map((p) => {
@@ -514,7 +1042,6 @@ export default function WorkoutPage() {
           </div>
         )}
 
-        {/* Deck — tap to draw — centered, takes most of the screen */}
         <div className="flex-1 flex flex-col items-center justify-center gap-6">
           <div
             className="relative flex items-center justify-center cursor-pointer"
@@ -547,22 +1074,19 @@ export default function WorkoutPage() {
           )}
         </div>
 
-        {/* Exercise table */}
-        <ExerciseTable />
+        <ExerciseTable exercises={activeExercises} />
       </div>
     );
   }
 
   // ── Playing Screen — CARD REVEALED ────────────────────────────────────────
-  if (phase === "playing" && drawState === "revealed" && currentResult) {
+  if (screen === "playing" && drawState === "revealed" && currentResult) {
     const { exercise, amount, card, isDouble, isPartner, drawerDrawsAgain } = currentResult;
-    const showBothPlayers = isPartner || isDouble;
 
     return (
       <div className="min-h-screen flex flex-col p-4 gap-4 max-w-sm mx-auto">
         <StatusBar cardsRemaining={cardsRemaining} elapsed={elapsed} />
 
-        {/* Big player banner */}
         <PlayerBanner
           drawer={currentDrawer}
           mode={playerMode}
@@ -570,12 +1094,10 @@ export default function WorkoutPage() {
           isRepeat={isDouble}
         />
 
-        {/* Card */}
         <div className="flex justify-center">
           <PlayingCard card={card} size="lg" isFlipping={isFlipping} />
         </div>
 
-        {/* Exercise info — the hero of this screen */}
         <div className="lcd-screen pixel-border p-4 flex flex-col gap-3">
           {isDouble && (
             <div className="text-accent text-[12px] tracking-widest">×2 DOUBLE LAST EXERCISE</div>
@@ -603,7 +1125,6 @@ export default function WorkoutPage() {
           )}
         </div>
 
-        {/* Done button */}
         <Button
           onClick={handleExerciseDone}
           data-testid="btn-exercise-done"
@@ -616,41 +1137,4 @@ export default function WorkoutPage() {
   }
 
   return null;
-}
-
-// ─── Exercise Reference Table ─────────────────────────────────────────────────
-
-function ExerciseTable() {
-  return (
-    <details className="w-full">
-      <summary className="text-muted-foreground text-[13px] cursor-pointer select-none py-1 tracking-widest">
-        ▼ EXERCISE TABLE
-      </summary>
-      <div className="lcd-screen pixel-border mt-2 p-2">
-        <table className="w-full text-[11px]">
-          <thead>
-            <tr className="text-muted-foreground border-b border-border">
-              <td className="py-1 pr-2">CARD</td>
-              <td className="py-1 pr-2">EXERCISE</td>
-              <td className="py-1 pr-2">BASE</td>
-              <td className="py-1">MULT?</td>
-            </tr>
-          </thead>
-          <tbody className="text-foreground">
-            {ALL_RANKS.map((rank) => {
-              const ex = EXERCISES[rank];
-              return (
-                <tr key={rank} className="border-b border-border/30">
-                  <td className="py-0.5 pr-2 text-accent">{getRankDisplay(rank)}</td>
-                  <td className="py-0.5 pr-2">{ex.name}</td>
-                  <td className="py-0.5 pr-2">{ex.isTimeBased ? `${ex.baseUnits}m` : ex.baseUnits}</td>
-                  <td className="py-0.5">{ex.hasSuitMultiplier ? "✓" : "—"}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  );
 }

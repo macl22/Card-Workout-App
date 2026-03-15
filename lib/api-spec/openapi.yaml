@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: workouts
+    description: Workout plan operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,57 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /workouts:
+    get:
+      operationId: listWorkoutPlans
+      tags: [workouts]
+      summary: List all saved workout plans
+      responses:
+        "200":
+          description: List of workout plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkoutPlanSummary"
+    post:
+      operationId: createWorkoutPlan
+      tags: [workouts]
+      summary: Save a new workout plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWorkoutPlanBody"
+      responses:
+        "201":
+          description: Created workout plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutPlanFull"
+  /workouts/{id}:
+    get:
+      operationId: getWorkoutPlan
+      tags: [workouts]
+      summary: Get a single workout plan by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Workout plan details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutPlanFull"
+        "404":
+          description: Not found
 components:
   schemas:
     HealthStatus:
@@ -33,4 +86,75 @@ components:
           type: string
       required:
         - status
-
+    ExerciseEntry:
+      type: object
+      properties:
+        rank:
+          type: string
+        name:
+          type: string
+        baseUnits:
+          oneOf:
+            - type: number
+            - type: string
+        hasSuitMultiplier:
+          type: boolean
+        type:
+          type: string
+          enum: [solo, partner]
+        notes:
+          type: string
+        isTimeBased:
+          type: boolean
+      required:
+        - rank
+        - name
+        - baseUnits
+        - hasSuitMultiplier
+        - type
+        - isTimeBased
+    WorkoutPlanSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - createdAt
+    WorkoutPlanFull:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        exercises:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExerciseEntry"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - exercises
+        - createdAt
+    CreateWorkoutPlanBody:
+      type: object
+      properties:
+        name:
+          type: string
+        exercises:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExerciseEntry"
+      required:
+        - name
+        - exercises

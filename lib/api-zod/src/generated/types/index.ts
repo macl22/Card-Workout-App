@@ -6,4 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./createWorkoutPlanBody";
+export * from "./exerciseEntry";
+export * from "./exerciseEntryType";
 export * from "./healthStatus";
+export * from "./workoutPlanFull";
+export * from "./workoutPlanSummary";

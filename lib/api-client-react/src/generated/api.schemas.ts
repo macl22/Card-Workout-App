@@ -8,3 +8,39 @@
 export interface HealthStatus {
   status: string;
 }
+
+export type ExerciseEntryType =
+  (typeof ExerciseEntryType)[keyof typeof ExerciseEntryType];
+
+export const ExerciseEntryType = {
+  solo: "solo",
+  partner: "partner",
+} as const;
+
+export interface ExerciseEntry {
+  rank: string;
+  name: string;
+  baseUnits: number | string;
+  hasSuitMultiplier: boolean;
+  type: ExerciseEntryType;
+  notes?: string;
+  isTimeBased: boolean;
+}
+
+export interface WorkoutPlanSummary {
+  id: number;
+  name: string;
+  createdAt: string;
+}
+
+export interface WorkoutPlanFull {
+  id: number;
+  name: string;
+  exercises: ExerciseEntry[];
+  createdAt: string;
+}
+
+export interface CreateWorkoutPlanBody {
+  name: string;
+  exercises: ExerciseEntry[];
+}
