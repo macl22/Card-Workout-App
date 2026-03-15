@@ -525,20 +525,20 @@ export default function WorkoutPage() {
             data-testid="deck-draw-area"
           >
             {cardsRemaining > 3 && (
-              <div className="absolute top-4 left-4 w-40 h-56 bg-secondary border border-border opacity-40" />
+              <div className="absolute top-4 left-4 w-40 h-56 border-2 border-amber-900 opacity-50" style={{ background: "hsl(20 100% 20%)" }} />
             )}
             {cardsRemaining > 2 && (
-              <div className="absolute top-2.5 left-2.5 w-40 h-56 bg-secondary border border-border opacity-60" />
+              <div className="absolute top-2.5 left-2.5 w-40 h-56 border-2 border-amber-900 opacity-70" style={{ background: "hsl(20 100% 20%)" }} />
             )}
             {cardsRemaining > 1 && (
-              <div className="absolute top-1 left-1 w-40 h-56 bg-secondary border border-border opacity-80" />
+              <div className="absolute top-1 left-1 w-40 h-56 border-2 border-amber-900 opacity-85" style={{ background: "hsl(20 100% 20%)" }} />
             )}
-            <div className="w-40 h-56 bg-card pixel-border-primary flex flex-col items-center justify-center gap-3 pixel-pulse">
+            <div className="w-40 h-56 pixel-border-primary flex flex-col items-center justify-center gap-3 pixel-pulse" style={{ background: "hsl(20 100% 26%)" }}>
               <div className="text-primary text-2xl">🃏</div>
-              <div className="text-primary text-[12px] text-center leading-relaxed px-2">
+              <div className="text-primary text-[13px] font-bold text-center leading-relaxed px-2 tracking-widest">
                 TAP TO<br />DRAW
               </div>
-              <div className="text-muted-foreground text-[12px]">{cardsRemaining} cards left</div>
+              <div className="text-white/70 text-[11px]">{cardsRemaining} cards left</div>
             </div>
           </div>
 
