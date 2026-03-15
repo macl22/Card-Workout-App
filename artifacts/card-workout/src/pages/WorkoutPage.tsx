@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, Fragment } from "react";
 import {
   createDeck,
   shuffleDeck,
@@ -476,11 +476,18 @@ function PasteScreen({
   const [planName, setPlanName] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [editingRank, setEditingRank] = useState<Rank | null>(null);
 
   const handleParse = () => {
     const result = parseWorkoutText(text);
     setParsed(result.exercises);
     setErrors(result.errors);
+    setEditingRank(null);
+  };
+
+  const updateParsed = (rank: Rank, updates: Partial<Exercise>) => {
+    setParsed(prev => prev ? prev.map(e => e.rank === rank ? { ...e, ...updates } : e) : prev);
+    setSaved(false);
   };
 
   const getExerciseMap = (): ExerciseMap => {
@@ -529,6 +536,7 @@ function PasteScreen({
         <>
           <div className="lcd-screen pixel-border p-2">
             <div className="text-primary text-[12px] tracking-widest mb-2">PARSED EXERCISES ({parsed.length}/13)</div>
+            <div className="text-muted-foreground text-[10px] mb-2">TAP ROW TO EDIT</div>
             <table className="w-full text-[11px]">
               <thead>
                 <tr className="text-muted-foreground border-b border-border">
@@ -540,12 +548,61 @@ function PasteScreen({
               </thead>
               <tbody>
                 {parsed.map((ex) => (
-                  <tr key={ex.rank} className="border-b border-border/30">
-                    <td className="py-0.5 pr-2 text-accent">{getRankDisplay(ex.rank)}</td>
-                    <td className="py-0.5 pr-2 text-foreground">{ex.name}</td>
-                    <td className="py-0.5 pr-2 text-foreground">{ex.isTimeBased ? `${ex.baseUnits}m` : ex.baseUnits}</td>
-                    <td className="py-0.5 text-foreground">{ex.type === 'partner' ? '👥' : '👤'}</td>
-                  </tr>
+                  <Fragment key={ex.rank}>
+                    <tr
+                      className={`border-b border-border/30 cursor-pointer ${editingRank === ex.rank ? 'bg-primary/10' : ''}`}
+                      onClick={() => setEditingRank(editingRank === ex.rank ? null : ex.rank)}
+                    >
+                      <td className="py-1 pr-2 text-accent">{getRankDisplay(ex.rank)}</td>
+                      <td className="py-1 pr-2 text-foreground truncate max-w-[90px]">{ex.name}</td>
+                      <td className="py-1 pr-2 text-foreground">{ex.isTimeBased ? `${ex.baseUnits}m` : ex.baseUnits}</td>
+                      <td className="py-1 text-foreground">{ex.type === 'partner' ? '👥' : '👤'}</td>
+                    </tr>
+                    {editingRank === ex.rank && (
+                      <tr className="border-b border-primary/30 bg-primary/5">
+                        <td colSpan={4} className="py-2 px-1">
+                          <div className="flex flex-col gap-2">
+                            <input
+                              type="text"
+                              value={ex.name}
+                              onChange={(e) => updateParsed(ex.rank, { name: e.target.value })}
+                              onClick={(e) => e.stopPropagation()}
+                              className="w-full p-1.5 bg-background border border-primary text-foreground text-[11px] outline-none"
+                              placeholder="Exercise name"
+                            />
+                            <div className="flex gap-2 items-center">
+                              <input
+                                type="number"
+                                value={Number(ex.baseUnits)}
+                                min={0}
+                                onChange={(e) => updateParsed(ex.rank, { baseUnits: parseFloat(e.target.value) || 0 })}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-16 p-1.5 bg-background border border-primary text-foreground text-[11px] outline-none"
+                              />
+                              <button
+                                onClick={(e) => { e.stopPropagation(); updateParsed(ex.rank, { isTimeBased: !ex.isTimeBased }); }}
+                                className="px-2 py-1 border border-border text-[10px] text-muted-foreground"
+                              >
+                                {ex.isTimeBased ? 'MIN' : 'REPS'}
+                              </button>
+                              <button
+                                onClick={(e) => { e.stopPropagation(); updateParsed(ex.rank, { type: ex.type === 'partner' ? 'solo' : 'partner' }); }}
+                                className="px-2 py-1 border border-border text-[10px] text-muted-foreground"
+                              >
+                                {ex.type === 'partner' ? '👥 BOTH' : '👤 SOLO'}
+                              </button>
+                              <button
+                                onClick={(e) => { e.stopPropagation(); updateParsed(ex.rank, { hasSuitMultiplier: !ex.hasSuitMultiplier }); }}
+                                className={`px-2 py-1 border text-[10px] ${ex.hasSuitMultiplier ? 'border-primary text-primary' : 'border-border text-muted-foreground'}`}
+                              >
+                                ×SUIT
+                              </button>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
